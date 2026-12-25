@@ -1,15 +1,9 @@
-
 services:
   fastapi:
     build:
       context: .
       dockerfile: Dockerfile
-
     image: fastapi-lab:${IMAGE_TAG:-latest}
-
     ports:
       - "8000:8000"
-
-    container_name: fastapi-app
-
     restart: unless-stopped
