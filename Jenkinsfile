@@ -36,7 +36,7 @@ pipeline {
         stage('Trivy Scan') {
             steps {
                 echo 'Scanning Docker image for vulnerabilities...'
-                bat '"%TRIVY%" image --severity HIGH,CRITICAL --exit-code 0 fastapi-lab:%IMAGE_TAG%'
+                bat '"%TRIVY%" image --timeout 15m --severity HIGH,CRITICAL --exit-code 0 fastapi-lab:%IMAGE_TAG%'
             }
         }
     }
