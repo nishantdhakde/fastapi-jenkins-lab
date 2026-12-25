@@ -24,43 +24,12 @@ pipeline {
         stage('Test') {
             steps {
                 echo 'Starting FastAPI container...'
+
                 bat '"%DOCKER%" --config "%DOCKER_CONFIG%" compose up -d'
 
-                bat '''
-                powershell -NoProfile -ExecutionPolicy Bypass -Command "
-                    $deadline = (Get-Date).AddSeconds(60)
-                    $healthy = $false
+                echo 'Running FastAPI smoke tests...'
 
-                    do {
-                        try {
-                            $response = Invoke-RestMethod -Uri 'http://localhost:8000/health' -TimeoutSec 3
-                            if ($response.status -eq 'healthy') {
-                                $healthy = $true
-                                break
-                            }
-                        } catch {}
-
-                        Start-Sleep -Seconds 2
-                    } while ((Get-Date) -lt $deadline)
-
-                    if (-not $healthy) {
-                        Write-Error 'Health check failed'
-                        exit 1
-                    }
-
-                    Write-Host 'Health check passed'
-
-                    $result = Invoke-RestMethod -Uri 'http://localhost:8000/multiply?a=2&b=4'
-
-                    if ($result.result -ne 8) {
-                        Write-Error 'Multiplication test failed'
-                        exit 1
-                    }
-
-                    Write-Host 'Multiplication test passed'
-                    Write-Host 'All smoke tests passed'
-                "
-                '''
+                bat 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE%\\smoke-test.ps1"'
             }
         }
 
