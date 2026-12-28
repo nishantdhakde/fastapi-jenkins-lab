@@ -68,7 +68,7 @@ jobs:
 
       # 5. Scan Docker image with Trivy
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@0.33.1
+        uses: aquasecurity/trivy-action@0.36.1
         with:
           image-ref: fastapi-lab:${{ github.run_number }}
           format: table
