@@ -64,7 +64,20 @@ pipeline {
 
                         echo Logging in to Docker Hub...
 
-                        echo %DOCKERHUB_TOKEN% | "%DOCKER%" --config "%DOCKER_CONFIG%" login --username "%DOCKERHUB_USER%" --password-stdin
+                        powershell(
+                            '''
+                            $ErrorActionPreference = "Stop"
+
+                            $env:DOCKERHUB_TOKEN |
+                                & $env:DOCKER --config $env:DOCKER_CONFIG login `
+                                    --username $env:DOCKERHUB_USER `
+                                    --password-stdin
+
+                            if ($LASTEXITCODE -ne 0) {
+                                throw "Docker Hub login failed"
+                            }
+                            '''
+                        )
 
                         if errorlevel 1 exit /b 1
 
