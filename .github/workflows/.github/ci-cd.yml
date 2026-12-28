@@ -31,7 +31,7 @@ jobs:
         run: |
           docker compose build
 
-      # 3. Start FastAPI application
+      # 3. Start FastAPI application.
       - name: Start FastAPI container
         run: |
           docker compose up -d
