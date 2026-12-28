@@ -11,6 +11,7 @@ pipeline {
         DOCKER = 'C:\\Users\\HP\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
         DOCKER_CONFIG = 'C:\\ProgramData\\Jenkins\\.jenkins\\docker-config'
         TRIVY = 'C:\\Users\\HP\\AppData\\Local\\Microsoft\\WinGet\\Packages\\AquaSecurity.Trivy_Microsoft.Winget.Source_8wekyb3d8bbwe\\trivy.exe'
+        DOCKERHUB_REPO = 'nishantsd1368/fastapi-jenkins-lab'
     }
 
     stages {
@@ -37,6 +38,63 @@ pipeline {
             steps {
                 echo 'Scanning Docker image for vulnerabilities...'
                 bat '"%TRIVY%" image --timeout 15m --severity HIGH,CRITICAL --exit-code 0 fastapi-lab:%IMAGE_TAG%'
+            }
+        }
+
+        stage('Docker Hub Push') {
+            when {
+                expression {
+                    env.GIT_BRANCH == 'origin/main' ||
+                    env.GIT_BRANCH == 'main'
+                }
+            }
+
+            steps {
+                echo 'Pushing Docker image to Docker Hub...'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                        @echo off
+
+                        echo Logging in to Docker Hub...
+
+                        echo %DOCKERHUB_TOKEN% | "%DOCKER%" --config "%DOCKER_CONFIG%" login --username "%DOCKERHUB_USER%" --password-stdin
+
+                        if errorlevel 1 exit /b 1
+
+                        echo Tagging Docker image...
+
+                        "%DOCKER%" --config "%DOCKER_CONFIG%" tag fastapi-lab:%IMAGE_TAG% %DOCKERHUB_REPO%:%IMAGE_TAG%
+
+                        if errorlevel 1 exit /b 1
+
+                        "%DOCKER%" --config "%DOCKER_CONFIG%" tag fastapi-lab:%IMAGE_TAG% %DOCKERHUB_REPO%:latest
+
+                        if errorlevel 1 exit /b 1
+
+                        echo Pushing versioned image...
+
+                        "%DOCKER%" --config "%DOCKER_CONFIG%" push %DOCKERHUB_REPO%:%IMAGE_TAG%
+
+                        if errorlevel 1 exit /b 1
+
+                        echo Pushing latest image...
+
+                        "%DOCKER%" --config "%DOCKER_CONFIG%" push %DOCKERHUB_REPO%:latest
+
+                        if errorlevel 1 exit /b 1
+
+                        echo Logging out...
+
+                        "%DOCKER%" --config "%DOCKER_CONFIG%" logout
+                    '''
+                }
             }
         }
     }
