@@ -41,17 +41,9 @@ pipeline {
             }
         }
 
-        stage('Docker Hub Push') {
-            when {
-                expression {
-                    env.GIT_BRANCH == 'origin/main' ||
-                    env.GIT_BRANCH == 'main'
-                }
-            }
-
+        
+        stage('Docker Hub Login Test') {
             steps {
-                echo 'Pushing Docker image to Docker Hub...'
-
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-creds',
@@ -59,56 +51,11 @@ pipeline {
                         passwordVariable: 'DOCKERHUB_TOKEN'
                     )
                 ]) {
-                    bat '''
-                        @echo off
-
-                        echo Logging in to Docker Hub...
-
-                        powershell(
-                            '''
-                            $ErrorActionPreference = "Stop"
-
-                            $env:DOCKERHUB_TOKEN |
-                                & $env:DOCKER --config $env:DOCKER_CONFIG login `
-                                    --username $env:DOCKERHUB_USER `
-                                    --password-stdin
-
-                            if ($LASTEXITCODE -ne 0) {
-                                throw "Docker Hub login failed"
-                            }
-                            '''
-                        )
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Tagging Docker image...
-
-                        "%DOCKER%" --config "%DOCKER_CONFIG%" tag fastapi-lab:%IMAGE_TAG% %DOCKERHUB_REPO%:%IMAGE_TAG%
-
-                        if errorlevel 1 exit /b 1
-
-                        "%DOCKER%" --config "%DOCKER_CONFIG%" tag fastapi-lab:%IMAGE_TAG% %DOCKERHUB_REPO%:latest
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Pushing versioned image...
-
-                        "%DOCKER%" --config "%DOCKER_CONFIG%" push %DOCKERHUB_REPO%:%IMAGE_TAG%
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Pushing latest image...
-
-                        "%DOCKER%" --config "%DOCKER_CONFIG%" push %DOCKERHUB_REPO%:latest
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Logging out...
-
-                        "%DOCKER%" --config "%DOCKER_CONFIG%" logout
-                    '''
+                    bat 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE%\\docker-login.ps1"'
                 }
             }
+        }
+
         }
     }
 
