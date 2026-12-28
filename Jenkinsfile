@@ -43,6 +43,14 @@ pipeline {
 
         
         stage('Docker Hub Login Test') {
+
+             when {
+                expression {
+                    env.GIT_BRANCH == 'origin/main' ||
+                    env.GIT_BRANCH == 'main'
+                }
+            }
+
             steps {
                 withCredentials([
                     usernamePassword(
@@ -51,7 +59,7 @@ pipeline {
                         passwordVariable: 'DOCKERHUB_TOKEN'
                     )
                 ]) {
-                    bat 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE%\\docker-login.ps1"'
+                    bat 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%WORKSPACE%\\docker-push.ps1"'
                 }
             }
         }
